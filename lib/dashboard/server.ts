@@ -48,7 +48,7 @@ export function sameOrigin(request: NextRequest): boolean {
 type GatewayResult = { ok: true; status: number; body: unknown } | { ok: false; response: NextResponse };
 
 /** Llama al gateway con el service token y traduce los errores a mensajes claros. */
-export async function gatewayFetch(pathname: string, init: { method?: 'GET' | 'POST'; body?: unknown } = {}): Promise<GatewayResult> {
+export async function gatewayFetch(pathname: string, init: { method?: 'GET' | 'POST'; body?: unknown; timeoutMs?: number } = {}): Promise<GatewayResult> {
   const env = process.env;
   const gatewayUrl = env.DASHBOARD_GATEWAY_URL?.replace(/\/+$/, '');
   if (!gatewayUrl) return { ok: false, response: json({ error: 'Falta configurar la dirección del servidor.' }, 503) };
@@ -68,7 +68,7 @@ export async function gatewayFetch(pathname: string, init: { method?: 'GET' | 'P
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
       cache: 'no-store',
       redirect: 'manual',
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(init.timeoutMs ?? 10_000),
     });
   } catch {
     return { ok: false, response: json({ error: 'El servidor no responde.', offline: true }, 502) };

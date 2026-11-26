@@ -190,6 +190,7 @@
     "svc  svc"
     "back back"
     "maint maint"
+    "acts acts"
     "hist hist";
   gap: 12px;
 }
@@ -204,6 +205,7 @@
       "disk disk"
       "svc  back"
       "maint maint"
+      "acts acts"
       "hist hist";
   }
 }
@@ -214,7 +216,8 @@
       "hero node node temp"
       "game game game back"
       "disk disk svc  back"
-      "hist hist net  maint";
+      "acts acts net  maint"
+      "hist hist hist hist";
     gap: 18px;
   }
 }
@@ -227,6 +230,7 @@
 .a-svc { grid-area: svc; }
 .a-back { grid-area: back; }
 .a-maint { grid-area: maint; }
+.a-actions { grid-area: acts; }
 .a-hist { grid-area: hist; }
 
 .d-tile {
@@ -647,3 +651,24 @@
 .d-hist-what b { font-weight: 600; }
 .d-hist-reason { display: block; color: var(--d-text-2); font-size: 0.8125rem; }
 @media (forced-colors: active) { .d-hist-day.l1, .d-hist-day.l2, .d-hist-day.l3 { background: CanvasText; } }
+
+/* ---------- acciones de mantenimiento ---------- */
+
+.d-maint-hosts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.d-maint-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.d-maint-out {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--d-glass-line);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--d-glass-solid) 70%, transparent);
+  color: var(--d-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}

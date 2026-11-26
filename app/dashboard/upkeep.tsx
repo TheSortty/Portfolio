@@ -1,7 +1,8 @@
 'use client';
 
-import { HardDrive, PackageOpen, Power } from 'lucide-react';
-import { isError, type History, type HostInfo, type SectionError } from '@/lib/dashboard/types';
+import { useEffect, useState } from 'react';
+import { Activity, Boxes, HardDrive, LoaderCircle, PackageOpen, Power, RotateCw, ScrollText, Thermometer } from 'lucide-react';
+import { isError, type History, type HostInfo, type SectionError, type ServerNode } from '@/lib/dashboard/types';
 import { formatDateTime, formatDuration, formatRelative, type Tone } from './format';
 
 // Tarjetas de mantenimiento de la PC y de historial de caídas.
@@ -202,4 +203,115 @@ function humanReason(msg: string) {
   if (/timeout|ETIMEDOUT/i.test(msg)) return 'No respondió a tiempo.';
   if (/ECONNREFUSED/.test(msg)) return 'El servicio estaba apagado.';
   return msg.length > 80 ? `${msg.slice(0, 80)}…` : msg;
+}
+
+// ---------- acciones remotas ----------
+
+// Las acciones las valida el puente; acá solo decidimos qué mostrar y qué
+// confirmar. Los nombres de equipo coinciden con los de Beszel (littlemc, rock5b).
+const ACCIONES = [
+  { id: 'estado', label: 'Estado', Icono: Activity },
+  { id: 'temperatura', label: 'Temperatura', Icono: Thermometer },
+  { id: 'actualizaciones', label: 'Actualizaciones', Icono: PackageOpen },
+  { id: 'docker', label: 'Contenedores', Icono: Boxes },
+  { id: 'logs-wings', label: 'Logs de wings', Icono: ScrollText },
+  { id: 'reiniciar-wings', label: 'Reiniciar wings', Icono: RotateCw },
+] as const;
+
+const CORTAN = [
+  { id: 'reiniciar', label: 'Reiniciar equipo', pregunta: '¿Reiniciar?' },
+  { id: 'apagar', label: 'Apagar equipo', pregunta: '¿Apagar?' },
+] as const;
+
+export function ActionsTile({ nodes }: { nodes: ServerNode[] }) {
+  const equipos = nodes.map((n) => n.name);
+  const [equipo, setEquipo] = useState(equipos[0] ?? 'littlemc');
+  const [corriendo, setCorriendo] = useState<string | null>(null);
+  const [confirmar, setConfirmar] = useState<string | null>(null);
+  const [salida, setSalida] = useState<{ accion: string; texto: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // La confirmación se cae sola a los 4 segundos, para no dejarla armada.
+  useEffect(() => {
+    if (!confirmar) return;
+    const t = setTimeout(() => setConfirmar(null), 4000);
+    return () => clearTimeout(t);
+  }, [confirmar]);
+
+  const correr = async (accion: string, corta = false) => {
+    if (corta && confirmar !== accion) return setConfirmar(accion);
+    setConfirmar(null);
+    setCorriendo(accion);
+    setError(null);
+    try {
+      const res = await fetch('/api/dashboard/maint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ host: equipo, action: accion, ...(corta ? { confirm: true } : {}) }),
+        redirect: 'manual',
+      });
+      if (res.type === 'opaqueredirect') throw new Error('Tu sesión venció. Recargá la página.');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) throw new Error(data.error ?? `Error ${res.status}`);
+      const texto = String(data.output ?? '').trim() || (corta ? 'Pedido enviado.' : 'Sin salida.');
+      setSalida({ accion, texto });
+    } catch (err) {
+      setError((err as Error).message);
+      setSalida(null);
+    } finally {
+      setCorriendo(null);
+    }
+  };
+
+  return (
+    <section className="d-tile d-glass a-actions" aria-label="Acciones">
+      <header className="d-tile-head">
+        <div style={{ minWidth: 0 }}>
+          <h2 className="d-tile-title">Acciones</h2>
+          <p className="d-tile-sub">Mantenimiento por SSH, sin entrar a la terminal.</p>
+        </div>
+      </header>
+
+      {equipos.length > 1 && (
+        <div className="d-maint-hosts" role="group" aria-label="Elegir equipo">
+          {equipos.map((nombre) => (
+            <button
+              key={nombre}
+              type="button"
+              className={`d-text-btn ${nombre === equipo ? 'is-primary' : ''}`}
+              onClick={() => { setEquipo(nombre); setSalida(null); setError(null); }}
+            >
+              {nombre}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="d-maint-actions">
+        {ACCIONES.map(({ id, label, Icono }) => (
+          <button key={id} type="button" className="d-text-btn" onClick={() => correr(id)} disabled={corriendo !== null}>
+            {corriendo === id ? <LoaderCircle className="d-spin" aria-hidden /> : <Icono aria-hidden />}
+            {label}
+          </button>
+        ))}
+        {CORTAN.map(({ id, label, pregunta }) => (
+          <button
+            key={id}
+            type="button"
+            className={`d-text-btn ${confirmar === id ? 'is-confirm' : ''}`}
+            onClick={() => correr(id, true)}
+            disabled={corriendo !== null}
+          >
+            {corriendo === id ? <LoaderCircle className="d-spin" aria-hidden /> : <Power aria-hidden />}
+            {confirmar === id ? pregunta : label}
+          </button>
+        ))}
+      </div>
+
+      {error && <p className="d-error">{error}</p>}
+      {salida && (
+        <pre className="d-maint-out" aria-label={`Resultado de ${salida.accion}`}>{salida.texto}</pre>
+      )}
+    </section>
+  );
 }

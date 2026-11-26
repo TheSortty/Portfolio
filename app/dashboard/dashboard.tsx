@@ -48,7 +48,7 @@ import {
 import { CloudVault, GrassBlock, PcTower, Router } from './art';
 import { NotifyControl } from './notify';
 import { consoleIsOpen, CopyAddress, ServerControls } from './console';
-import { HistoryTile, MaintenanceTile } from './upkeep';
+import { ActionsTile, HistoryTile, MaintenanceTile } from './upkeep';
 import './dashboard.css';
 
 const REFRESH_MS = 30_000;
@@ -808,6 +808,7 @@ export default function Dashboard({ fontClassName = '' }: { fontClassName?: stri
             <ServicesTile services={state.data.services} cert={state.data.originCert} now={now} />
             <BackupsTile data={state.data.backups} now={now} />
             <MaintenanceTile data={state.data.host} now={now} />
+            <ActionsTile nodes={nodes} />
             <HistoryTile data={state.data.history} now={now} />
           </div>
         )}
