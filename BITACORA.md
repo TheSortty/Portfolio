@@ -25,6 +25,8 @@
 
 ## Historial
 
+- **2026-12-01 (noche, 2):** pasada de app de celular (commit `5e7ca25`): título grande que se achica en barra al bajar, hojas desde abajo para crear/editar tareas con botón +, interruptores, ajustes en grupos, botones que se hunden, tilde que late y vibración (Android). Probado en local: crear desde la hoja, editar, borrar, barra compacta.
+
 - **2026-12-01 (noche):** swipe horizontal en vez de vertical (commits `e471c07` y `146d63c`), títulos grandes por pantalla y paralaje del fondo. Probado en local: swipe, scroll interno, teclado y volver a la última pantalla.
 
 - **2026-12-01:** panel en pantallas con swipe, los dos equipos, tareas IDEON/mías con sincronización a D1 y modo sin conexión, ajustes sincronizados, service worker que guarda la página. Probado en local (celular simulado, modo oscuro): crear, marcar hecha, recargar, borrar, sin conexión y vuelta.
