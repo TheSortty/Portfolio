@@ -68,10 +68,10 @@ html:has(.d-pages), html:has(.d-pages) body { height: 100%; overflow: hidden; ov
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px 4px 4px;
+  padding: 4px;
   border-radius: 999px;
 }
-.d-pager-refresh {
+.d-pager-btn {
   display: grid;
   place-items: center;
   width: 38px;
@@ -82,10 +82,10 @@ html:has(.d-pages), html:has(.d-pages) body { height: 100%; overflow: hidden; ov
   color: var(--d-text-2);
   cursor: pointer;
 }
-.d-pager-refresh:hover:not(:disabled) { background: var(--d-pill); color: var(--d-text); }
-.d-pager-refresh:disabled { opacity: 0.6; cursor: default; }
-.d-pager-refresh svg { width: 16px; height: 16px; }
-.d-pager-dots { display: flex; align-items: center; }
+.d-pager-btn:hover:not(:disabled) { background: var(--d-pill); color: var(--d-text); }
+.d-pager-btn:disabled { opacity: 0.6; cursor: default; }
+.d-pager-btn svg { width: 16px; height: 16px; }
+.d-pager-dots { display: flex; align-items: center; touch-action: manipulation; -webkit-touch-callout: none; }
 .d-pager-dots a { display: grid; place-items: center; min-width: 22px; height: 38px; padding: 0 2px; }
 .d-pager-dots a span {
   width: 7px;
@@ -513,3 +513,51 @@ textarea.d-input { resize: vertical; line-height: 1.45; }
 }
 .d-set-list li { padding: 4px 6px 4px 14px; }
 .d-set-list li:last-child { border-bottom: 0; }
+
+/* ---------- vista general de pantallas (como el selector de apps) ---------- */
+.d-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 520px) { .d-overview { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.d-ov-card {
+  position: relative;
+  border-radius: 18px;
+  background: var(--d-pill);
+  border: 1px solid var(--d-glass-line);
+  transition: opacity 0.2s ease;
+}
+.d-ov-card.d-is-here { border-color: color-mix(in oklab, var(--d-accent) 70%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--d-accent) 40%, transparent); }
+.d-ov-card.d-is-off { opacity: 0.55; }
+.d-ov-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  min-height: 108px;
+  padding: 14px 14px 12px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--d-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.d-ov-main > svg { width: 22px; height: 22px; color: var(--d-text-2); margin-bottom: 4px; }
+.d-ov-name { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; padding-right: 30px; }
+.d-ov-sum { font-size: 0.8125rem; color: var(--d-text-2); line-height: 1.3; }
+.d-ov-eye {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--d-text-2);
+  cursor: pointer;
+}
+.d-ov-eye:hover { background: var(--d-glass-solid); color: var(--d-text); }
+.d-ov-eye svg { width: 17px; height: 17px; }

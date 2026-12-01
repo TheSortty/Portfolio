@@ -79,7 +79,7 @@ const vibrar = (ms = 12) => {
 };
 
 /** Hoja que sube desde abajo, como en las apps del celular. Se cierra tocando afuera, con Esc o arrastrando hacia abajo. */
-function Hoja({ abierta, onCerrar, titulo, children }: { abierta: boolean; onCerrar: () => void; titulo: string; children: React.ReactNode }) {
+export function Hoja({ abierta, onCerrar, titulo, children }: { abierta: boolean; onCerrar: () => void; titulo: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const desde = useRef<number | null>(null);
   const [arrastre, setArrastre] = useState(0);

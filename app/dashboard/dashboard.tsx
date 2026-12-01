@@ -783,10 +783,20 @@ export default function Dashboard({ fontClassName = '' }: { fontClassName?: stri
     );
   };
 
+  const pendientesDe = (lista: 'ideon' | 'mias') => {
+    const n = Object.values(datos.tareas).filter((t) => t.lista === lista && !t.borrada && !t.hecha_at).length;
+    return n ? `${n} pendiente${n === 1 ? '' : 's'}` : 'Nada pendiente';
+  };
+  const resumenNodo = (n: ServerNode) => {
+    const h = nodeHealth(n, now);
+    return h.tone === 'ok' ? `CPU ${num(n.cpuPct)} %${n.cpuTemp == null ? '' : `, ${Math.round(n.cpuTemp)}°`}` : h.label;
+  };
+
   const todas: Pantalla[] = [
     {
       id: 'inicio',
       label: 'Inicio',
+      resumen: !ready ? 'Sin datos del servidor' : problems.length ? `${problems.length} cosa${problems.length === 1 ? '' : 's'} para revisar` : 'Todo en orden',
       icon: House,
       fija: true,
       contenido: (
@@ -815,6 +825,7 @@ export default function Dashboard({ fontClassName = '' }: { fontClassName?: stri
       : nodes.map((n) => ({
           id: `equipo-${n.id}`,
           label: n.name,
+          resumen: resumenNodo(n),
           icon: Server,
           contenido: (
             <div className={`d-grid d-grid-equipo ${ready?.error ? 'd-is-stale' : ''}`}>
@@ -829,6 +840,7 @@ export default function Dashboard({ fontClassName = '' }: { fontClassName?: stri
       id: 'servicios',
       label: 'Juegos y servicios',
       titulo: 'Juegos y servicios',
+      resumen: 'Servidores, servicios y backups',
       icon: Gamepad2,
       contenido: estadoServidor(
         ready && (
@@ -844,6 +856,7 @@ export default function Dashboard({ fontClassName = '' }: { fontClassName?: stri
       id: 'mantenimiento',
       label: 'Mantenimiento',
       titulo: 'Mantenimiento',
+      resumen: 'Equipos, acciones e historial',
       icon: Wrench,
       contenido: estadoServidor(
         ready && (
@@ -855,15 +868,17 @@ export default function Dashboard({ fontClassName = '' }: { fontClassName?: stri
         ),
       ),
     },
-    { id: 'ideon', label: 'IDEON', titulo: 'IDEON', icon: Briefcase, contenido: <PantallaTareas lista="ideon" sub="Se comparten con el Drive del equipo." /> },
-    { id: 'mias', label: 'Mis cosas', titulo: 'Mis cosas', icon: ListTodo, contenido: <PantallaTareas lista="mias" sub="Solo las ves vos." /> },
+    { id: 'ideon', label: 'IDEON', titulo: 'IDEON', resumen: pendientesDe('ideon'), icon: Briefcase, contenido: <PantallaTareas lista="ideon" sub="Se comparten con el Drive del equipo." /> },
+    { id: 'mias', label: 'Mis cosas', titulo: 'Mis cosas', resumen: pendientesDe('mias'), icon: ListTodo, contenido: <PantallaTareas lista="mias" sub="Solo las ves vos." /> },
   ];
-  const ajustes: Pantalla = { id: 'ajustes', label: 'Ajustes', titulo: 'Ajustes', icon: Settings, fija: true, contenido: <PantallaAjustes todas={todas} /> };
-  const pantallas = ordenarPantallas([...todas, ajustes], orden, ocultas);
+  const ajustes: Pantalla = { id: 'ajustes', label: 'Ajustes', titulo: 'Ajustes', resumen: 'Orden y preferencias', icon: Settings, fija: true, contenido: <PantallaAjustes todas={todas} /> };
+  const conAjustes = [...todas, ajustes];
+  const pantallas = ordenarPantallas(conAjustes, orden, ocultas);
+  const todasOrdenadas = ordenarPantallas(conAjustes, orden, []);
 
   return (
     <main className={`dash ${mood} ${fontClassName}`}>
-      <Paginador pantallas={pantallas} onRefrescar={load} refrescando={refreshing} />
+      <Paginador pantallas={pantallas} todas={todasOrdenadas} ocultas={ocultas} onRefrescar={load} refrescando={refreshing} />
     </main>
   );
 }

@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, LayoutGrid, RefreshCw, Settings } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { Hoja } from './tareas';
 import { getAjuste, setAjuste, useTareas } from './tareas-store';
 
 // Pantallas completas que se pasan con swipe HORIZONTAL, como el inicio de un celular (scroll-snap en x).
@@ -11,7 +12,8 @@ import { getAjuste, setAjuste, useTareas } from './tareas-store';
 // (sincronizados entre dispositivos). La última pantalla vista queda solo en este dispositivo.
 
 // `titulo`: título grande arriba de la pantalla. Se omite donde ya hay encabezado propio (inicio, equipos).
-export type Pantalla = { id: string; label: string; icon: LucideIcon; titulo?: string; fija?: boolean; contenido: React.ReactNode };
+// `resumen`: una línea para la vista general ("10 pendientes", "CPU 23 %").
+export type Pantalla = { id: string; label: string; icon: LucideIcon; titulo?: string; resumen?: string; fija?: boolean; contenido: React.ReactNode };
 
 const ULTIMA = 'littlemc:pantalla';
 
@@ -34,12 +36,37 @@ export function irA(id: string, suave = true) {
   cont.scrollTo({ left: el.offsetLeft, behavior: suave ? 'smooth' : ('instant' as ScrollBehavior) });
 }
 
-export function Paginador({ pantallas, onRefrescar, refrescando }: { pantallas: Pantalla[]; onRefrescar: () => void; refrescando: boolean }) {
+export function Paginador({
+  pantallas,
+  todas,
+  ocultas,
+  onRefrescar,
+  refrescando,
+}: {
+  pantallas: Pantalla[];
+  todas: Pantalla[];
+  ocultas: string[];
+  onRefrescar: () => void;
+  refrescando: boolean;
+}) {
   const { datos } = useTareas();
   const engancha = getAjuste(datos, 'pantallas.engancha', true);
   const abrirEn = getAjuste<string>(datos, 'pantallas.abrir_en', 'ultima');
   const [actual, setActual] = useState(pantallas[0]?.id);
+  const [general, setGeneral] = useState(false);
+  const actualRef = useRef(actual);
+  const irDespues = useRef<string | null>(null);
   const listo = useRef(false);
+  const ids = pantallas.map((p) => p.id).join('|');
+  const idsPrevios = useRef(ids);
+
+  const marcarActual = useCallback((id: string) => {
+    actualRef.current = id;
+    setActual(id);
+    try {
+      localStorage.setItem(ULTIMA, id);
+    } catch {}
+  }, []);
 
   // Al abrir: ir a la pantalla elegida (o la última vista), sin animación.
   useEffect(() => {
@@ -53,8 +80,29 @@ export function Paginador({ pantallas, onRefrescar, refrescando }: { pantallas: 
         destino = pantallas[0].id;
       }
     }
+    if (!pantallas.some((p) => p.id === destino)) destino = pantallas[0].id;
+    actualRef.current = destino;
     if (destino !== pantallas[0].id) requestAnimationFrame(() => irA(destino, false));
-  }, [pantallas, abrirEn]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids, abrirEn]);
+
+  // Si cambia la lista (ocultar, mostrar, reordenar), quedarse en la misma pantalla antes de pintar:
+  // sin esto el scroll queda en la posición vieja y el celular salta o parpadea.
+  useLayoutEffect(() => {
+    if (idsPrevios.current === ids) return;
+    const antes = idsPrevios.current.split('|');
+    idsPrevios.current = ids;
+    const ahora = ids.split('|');
+    let destino = irDespues.current ?? actualRef.current;
+    irDespues.current = null;
+    if (!destino || !ahora.includes(destino)) {
+      // La actual se ocultó: quedarse en la vecina más cercana.
+      const i = antes.indexOf(destino ?? '');
+      destino = ahora[Math.min(Math.max(0, i), ahora.length - 1)] ?? ahora[0];
+    }
+    irA(destino, false);
+    marcarActual(destino);
+  }, [ids, marcarActual]);
 
   // Qué pantalla se está viendo.
   useEffect(() => {
@@ -62,23 +110,13 @@ export function Paginador({ pantallas, onRefrescar, refrescando }: { pantallas: 
     if (!root) return;
     const obs = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          const id = e.target.id.slice(2);
-          setActual(id);
-          try {
-            localStorage.setItem(ULTIMA, id);
-          } catch {}
-        }
+        for (const e of entries) if (e.isIntersecting) marcarActual(e.target.id.slice(2));
       },
       { root, threshold: 0.6 },
     );
-    pantallas.forEach((p) => {
-      const el = document.getElementById(`p-${p.id}`);
-      if (el) obs.observe(el);
-    });
+    root.querySelectorAll('.d-page').forEach((el) => obs.observe(el));
     return () => obs.disconnect();
-  }, [pantallas]);
+  }, [ids, marcarActual]);
 
   // El fondo de luz se corre más lento que las pantallas, como el fondo de pantalla de un celular.
   useEffect(() => {
@@ -100,14 +138,15 @@ export function Paginador({ pantallas, onRefrescar, refrescando }: { pantallas: 
       root.removeEventListener('scroll', alScroll);
       cancelAnimationFrame(raf);
     };
-  }, [pantallas.length]);
+  }, [ids]);
 
   // Al bajar dentro de una pantalla, el título grande se convierte en una barra chica arriba.
   useEffect(() => {
+    const root = paginas();
+    if (!root) return;
     const limpiar: (() => void)[] = [];
-    pantallas.forEach((p) => {
-      const el = document.getElementById(`p-${p.id}`);
-      if (!el || !p.titulo) return;
+    root.querySelectorAll<HTMLElement>('.d-page').forEach((el) => {
+      if (!el.querySelector('.d-page-bar')) return;
       const alScroll = () => {
         const compacto = el.scrollTop > 44 ? '1' : '0';
         if (el.dataset.compacto !== compacto) el.dataset.compacto = compacto;
@@ -116,7 +155,7 @@ export function Paginador({ pantallas, onRefrescar, refrescando }: { pantallas: 
       limpiar.push(() => el.removeEventListener('scroll', alScroll));
     });
     return () => limpiar.forEach((f) => f());
-  }, [pantallas]);
+  }, [ids]);
 
   // Flechas ← → del teclado (salvo mientras se escribe).
   useEffect(() => {
@@ -124,16 +163,46 @@ export function Paginador({ pantallas, onRefrescar, refrescando }: { pantallas: 
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      const i = pantallas.findIndex((p) => p.id === actual);
-      const sig = pantallas[i + (e.key === 'ArrowRight' ? 1 : -1)];
+      if (document.querySelector('dialog[open]')) return;
+      const lista = ids.split('|');
+      const sig = lista[lista.indexOf(actualRef.current ?? '') + (e.key === 'ArrowRight' ? 1 : -1)];
       if (sig) {
         e.preventDefault();
-        irA(sig.id);
+        irA(sig);
       }
     };
     window.addEventListener('keydown', alTeclear);
     return () => window.removeEventListener('keydown', alTeclear);
-  }, [pantallas, actual]);
+  }, [ids]);
+
+  // Mantener apretados los puntos abre la vista general (como en el celular).
+  const apretado = useRef<{ timer: ReturnType<typeof setTimeout>; abrio: boolean } | null>(null);
+  const empezarApretar = () => {
+    const estado = { abrio: false, timer: setTimeout(() => {
+      estado.abrio = true;
+      try {
+        navigator.vibrate?.(12);
+      } catch {}
+      setGeneral(true);
+    }, 450) };
+    apretado.current = estado;
+  };
+  const soltarApretar = () => {
+    if (apretado.current) clearTimeout(apretado.current.timer);
+  };
+
+  const ir = (p: Pantalla) => {
+    setGeneral(false);
+    if (ocultas.includes(p.id) && !p.fija) {
+      irDespues.current = p.id;
+      setAjuste('pantallas.ocultas', ocultas.filter((x) => x !== p.id));
+    } else {
+      requestAnimationFrame(() => irA(p.id));
+    }
+  };
+  const alternar = (p: Pantalla) =>
+    setAjuste('pantallas.ocultas', ocultas.includes(p.id) ? ocultas.filter((x) => x !== p.id) : [...ocultas, p.id]);
+  const hayOcultas = todas.some((p) => !p.fija && ocultas.includes(p.id));
 
   const indice = Math.max(0, pantallas.findIndex((p) => p.id === actual));
 
@@ -160,11 +229,19 @@ export function Paginador({ pantallas, onRefrescar, refrescando }: { pantallas: 
           </section>
         ))}
       </div>
+
       <nav className="d-pager d-glass" aria-label={`Pantalla ${indice + 1} de ${pantallas.length}: ${pantallas[indice]?.label ?? ''}`}>
-        <button type="button" onClick={onRefrescar} disabled={refrescando} aria-label="Actualizar el estado del servidor" className="d-pager-refresh">
+        <button type="button" onClick={onRefrescar} disabled={refrescando} aria-label="Actualizar el estado del servidor" className="d-pager-btn">
           <RefreshCw className={refrescando ? 'd-spin' : ''} aria-hidden />
         </button>
-        <span className="d-pager-dots">
+        <span
+          className="d-pager-dots"
+          onPointerDown={empezarApretar}
+          onPointerUp={soltarApretar}
+          onPointerLeave={soltarApretar}
+          onPointerCancel={soltarApretar}
+          onContextMenu={(e) => e.preventDefault()}
+        >
           {pantallas.map((p) => (
             <a
               key={p.id}
@@ -174,6 +251,7 @@ export function Paginador({ pantallas, onRefrescar, refrescando }: { pantallas: 
               aria-current={p.id === actual ? 'page' : undefined}
               onClick={(e) => {
                 e.preventDefault();
+                if (apretado.current?.abrio) return; // fue un "mantener apretado", no un toque
                 irA(p.id);
               }}
             >
@@ -181,7 +259,56 @@ export function Paginador({ pantallas, onRefrescar, refrescando }: { pantallas: 
             </a>
           ))}
         </span>
+        <button type="button" onClick={() => setGeneral(true)} aria-label="Ver todas las pantallas" className="d-pager-btn">
+          <LayoutGrid aria-hidden />
+        </button>
       </nav>
+
+      <Hoja abierta={general} onCerrar={() => setGeneral(false)} titulo="Pantallas">
+        <p className="d-tile-sub">Tocá una para ir. Con el ojo la mostrás u ocultás de la barra.</p>
+        <ul className="d-overview">
+          {todas.map((p) => {
+            const oculta = !p.fija && ocultas.includes(p.id);
+            return (
+              <li key={p.id} className={`d-ov-card ${oculta ? 'd-is-off' : ''} ${p.id === actual ? 'd-is-here' : ''}`}>
+                <button type="button" className="d-ov-main" onClick={() => ir(p)}>
+                  <p.icon aria-hidden />
+                  <span className="d-ov-name">{p.label}</span>
+                  <span className="d-ov-sum">{oculta ? 'Oculta' : p.resumen ?? ' '}</span>
+                </button>
+                {!p.fija && (
+                  <button
+                    type="button"
+                    className="d-ov-eye"
+                    aria-label={oculta ? `Mostrar ${p.label}` : `Ocultar ${p.label}`}
+                    aria-pressed={!oculta}
+                    onClick={() => alternar(p)}
+                  >
+                    {oculta ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="d-form-extra">
+          {hayOcultas && (
+            <button type="button" className="d-link-btn" onClick={() => setAjuste('pantallas.ocultas', [])}>
+              <Eye aria-hidden /> Mostrar todas
+            </button>
+          )}
+          <button
+            type="button"
+            className="d-link-btn"
+            onClick={() => {
+              setGeneral(false);
+              requestAnimationFrame(() => irA('ajustes'));
+            }}
+          >
+            <Settings aria-hidden /> Ordenar en Ajustes
+          </button>
+        </div>
+      </Hoja>
     </>
   );
 }
