@@ -102,6 +102,22 @@ export function Paginador({ pantallas, onRefrescar, refrescando }: { pantallas: 
     };
   }, [pantallas.length]);
 
+  // Al bajar dentro de una pantalla, el título grande se convierte en una barra chica arriba.
+  useEffect(() => {
+    const limpiar: (() => void)[] = [];
+    pantallas.forEach((p) => {
+      const el = document.getElementById(`p-${p.id}`);
+      if (!el || !p.titulo) return;
+      const alScroll = () => {
+        const compacto = el.scrollTop > 44 ? '1' : '0';
+        if (el.dataset.compacto !== compacto) el.dataset.compacto = compacto;
+      };
+      el.addEventListener('scroll', alScroll, { passive: true });
+      limpiar.push(() => el.removeEventListener('scroll', alScroll));
+    });
+    return () => limpiar.forEach((f) => f());
+  }, [pantallas]);
+
   // Flechas ← → del teclado (salvo mientras se escribe).
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => {
@@ -132,6 +148,11 @@ export function Paginador({ pantallas, onRefrescar, refrescando }: { pantallas: 
             aria-label={p.label}
             aria-roledescription="pantalla"
           >
+            {p.titulo && (
+              <div className="d-page-bar" aria-hidden>
+                <span>{p.titulo}</span>
+              </div>
+            )}
             <div className="d-page-body">
               {p.titulo && <h1 className="d-page-title">{p.titulo}</h1>}
               {p.contenido}
@@ -226,14 +247,16 @@ export function PantallaAjustes({ todas }: { todas: Pantalla[] }) {
             ))}
           </select>
         </label>
-        <label className="d-check">
-          <input type="checkbox" checked={engancha} onChange={(e) => setAjuste('pantallas.engancha', e.target.checked)} />
-          Encajar cada pantalla al deslizar
-        </label>
-        <label className="d-check">
-          <input type="checkbox" checked={mostrarHechas} onChange={(e) => setAjuste('tareas.mostrar_hechas', e.target.checked)} />
-          Mostrar las tareas hechas
-        </label>
+        <div className="d-form-group">
+          <label className="d-switch-row">
+            <span>Encajar cada pantalla al deslizar</span>
+            <input type="checkbox" role="switch" className="d-switch" checked={engancha} onChange={(e) => setAjuste('pantallas.engancha', e.target.checked)} />
+          </label>
+          <label className="d-switch-row">
+            <span>Mostrar las tareas hechas</span>
+            <input type="checkbox" role="switch" className="d-switch" checked={mostrarHechas} onChange={(e) => setAjuste('tareas.mostrar_hechas', e.target.checked)} />
+          </label>
+        </div>
       </div>
 
       <div className="d-set-group">
