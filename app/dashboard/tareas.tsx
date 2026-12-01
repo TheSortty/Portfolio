@@ -55,7 +55,7 @@ export function EstadoSyncLinea({ lista }: { lista: Lista }) {
       </p>
       {lista === 'ideon' && d && (
         <p className="d-sync-drive">
-          {d.ok ? `Drive sincronizado ${hace(new Date(d.at).getTime())}` : `Drive: ${(d.motivo ?? 'sin sincronizar').toLowerCase()}`}
+          {d.ok ? `Drive sincronizado ${hace(new Date(d.at).getTime())}` : `Drive: ${(d.motivo ?? 'sin sincronizar').replace(/^./, (c) => c.toLowerCase())}`}
         </p>
       )}
       <button
