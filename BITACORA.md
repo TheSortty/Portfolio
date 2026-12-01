@@ -1,0 +1,28 @@
+# Bitácora del Portfolio y del panel littlemc
+
+> Estado al día para retomar después de un `/clear`.
+
+## Estado (2026-12-01)
+
+- **Panel `thesortty.dev/dashboard`** (PWA): rediseñado en pantallas con swipe vertical (commit `18aad88`, **local, sin publicar**). Se publica al pushear `main` (Workers Builds del Worker `sorttydev`).
+- **Tareas y ajustes**: Worker aparte `littlemc-tareas` (repo local `~/projects/littlemc-tareas`, D1 `littlemc-tareas`), ya publicado en `littlemc-tareas.thesortty.workers.dev`. El panel le habla por `/api/dashboard/tareas` con los secrets `DASHBOARD_TAREAS_URL` y `DASHBOARD_TAREAS_TOKEN` (ya cargados en `sorttydev`).
+- **wrangler**: sesión iniciada en littlemc (cuenta de thesortty@), en `~/.config/.wrangler/config/default.toml`. Usar `npx wrangler@4.162.0`.
+
+## Pantallas
+
+Inicio (saludo, problemas, resumen de los dos equipos y de las tareas) · una por equipo de Beszel (littlemc, rock5b) · Juegos y servicios · Mantenimiento · IDEON · Mis cosas · Ajustes (orden, ocultar, dónde abre, enganche, mostrar hechas, accesos).
+
+## Pendientes
+
+1. Publicar: `git push origin main` (dispara el deploy).
+2. Conectar Google Drive para que la lista IDEON se sincronice sola: app OAuth de Google con contacto@ideon.ar, secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `DRIVE_TAREAS_FOLDER_ID` en `littlemc-tareas`. Averiguar si ideon.ar es Google Workspace (si no, el permiso vence cada 7 días hasta publicar la app de Google).
+3. Crear en el Drive `IDEON INTERNO / Tareas` con `LEEME.md` y avisar a Angelo y Celeste para que sus Claude dejen tareas ahí.
+
+## Cómo rehacer / probar
+
+- Local: `DASHBOARD_DEV_BYPASS=1 DASHBOARD_TAREAS_URL=https://littlemc-tareas.thesortty.workers.dev DASHBOARD_TAREAS_TOKEN="$(cat ~/.config/littlemc/tareas_token)" npx next dev -p 3006` y abrir `/dashboard` (el estado del servidor no carga en local porque el gateway exige Access).
+- Build: `npx next build`.
+
+## Historial
+
+- **2026-12-01:** panel en pantallas con swipe, los dos equipos, tareas IDEON/mías con sincronización a D1 y modo sin conexión, ajustes sincronizados, service worker que guarda la página. Probado en local (celular simulado, modo oscuro): crear, marcar hecha, recargar, borrar, sin conexión y vuelta.
