@@ -10,7 +10,6 @@ import {
   ChevronUp,
   CircleAlert,
   CloudOff,
-  ExternalLink,
   Gamepad2,
   HardDrive,
   House,
@@ -21,6 +20,10 @@ import {
   ShieldAlert,
   ShieldCheck,
   Activity,
+  Briefcase,
+  ListTodo,
+  Settings,
+  Wrench,
 } from 'lucide-react';
 import {
   isError,
@@ -49,7 +52,11 @@ import { CloudVault, GrassBlock, PcTower, Router } from './art';
 import { NotifyControl } from './notify';
 import { consoleIsOpen, CopyAddress, ServerControls } from './console';
 import { ActionsTile, HistoryTile, MaintenanceTile } from './upkeep';
+import { irA, ordenarPantallas, Paginador, PantallaAjustes, type Pantalla } from './pantallas';
+import { PantallaTareas, ResumenTareas } from './tareas';
+import { getAjuste, iniciarSyncAutomatico, useTareas } from './tareas-store';
 import './dashboard.css';
+import './pantallas.css';
 
 const REFRESH_MS = 30_000;
 const VERSION_CHECK_MS = 5 * 60_000;
@@ -171,7 +178,7 @@ function NodeTile({ node, now }: { node: ServerNode; now: number }) {
 
   return (
     <Tile
-      id="equipo"
+      id={`equipo-${node.id}`}
       area="a-node"
       title={node.name}
       sub={`Encendida hace ${formatDuration(node.uptimeSec)}, datos ${formatRelative(node.updatedAt, now)}`}
@@ -628,18 +635,33 @@ type LoadState =
   | { kind: 'ready'; data: Overview; fetchedAt: number; offlineSince?: number; error?: string }
   | { kind: 'failed'; error: string; offline: boolean; status: number };
 
-const SECTIONS = [
-  { href: '#equipo', label: 'Equipo', icon: Server },
-  { href: '#juegos', label: 'Juegos', icon: Gamepad2 },
-  { href: '#backups', label: 'Backups', icon: Archive },
-  { href: '#servicios', label: 'Servicios', icon: Activity },
-];
+
+// ---------- resumen de cada equipo (pantalla de inicio) ----------
+
+function NodeResumen({ node, now }: { node: ServerNode; now: number }) {
+  const health = nodeHealth(node, now);
+  const cpuTone = toneFor(node.cpuPct, LIMITS.cpuWarn, LIMITS.cpuCrit);
+  const memTone = toneFor(node.memPct, LIMITS.memWarn, LIMITS.memCrit);
+  return (
+    <button type="button" className="d-tile d-glass d-node-sum" onClick={() => irA(`equipo-${node.id}`)} aria-label={`Ver ${node.name}`}>
+      <span className="d-node-sum-head">
+        <span className="d-tile-title">{node.name}</span>
+        <Chip tone={health.tone}>{health.label}</Chip>
+      </span>
+      <span className="d-node-sum-stats">
+        <span><small>CPU</small><b className={`num ${t(cpuTone)}`}>{num(node.cpuPct)}<i>%</i></b></span>
+        <span><small>RAM</small><b className={`num ${t(memTone)}`}>{num(node.memPct)}<i>%</i></b></span>
+        <span><small>Temp</small><b className="num">{node.cpuTemp == null ? '—' : Math.round(node.cpuTemp)}<i>°</i></b></span>
+      </span>
+      <span className="d-tile-sub">Encendida hace {formatDuration(node.uptimeSec)}</span>
+    </button>
+  );
+}
 
 export default function Dashboard({ fontClassName = '' }: { fontClassName?: string }) {
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const [selected, setSelected] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -726,104 +748,120 @@ export default function Dashboard({ fontClassName = '' }: { fontClassName?: stri
 
   const problems = useMemo(() => (state.kind === 'ready' ? findProblems(state.data, now) : []), [state, now]);
   const nodes = state.kind === 'ready' && !isError(state.data.nodes) ? state.data.nodes : [];
-  const node = nodes.find((n) => n.id === selected) ?? nodes[0];
   const mood = state.kind !== 'ready' ? '' : state.error || problems.some((p) => p.tone === 'crit') ? 'd-mood-crit' : problems.length ? 'd-mood-warn' : '';
 
-  return (
-    <main className={`dash ${mood} ${fontClassName}`}>
-      <div className="dash-wrap">
-        <nav className="d-dock d-dock-top d-glass" aria-label="Secciones">
-          <a href="#inicio" aria-label="Inicio" className="d-icon-only"><House aria-hidden /></a>
-          {SECTIONS.map((s) => (
-            <a key={s.href} href={s.href}>
-              <s.icon aria-hidden /><span className="d-hide-sm">{s.label}</span>
-            </a>
-          ))}
-          <span className="d-sep" aria-hidden />
-          <a href="https://panel.thesortty.dev" target="_blank" rel="noreferrer" aria-label="Abrir Pterodactyl" title="Pterodactyl">
-            <span className="d-hide-sm">Panel</span><ExternalLink aria-hidden />
-          </a>
-          <a href="https://kuma.thesortty.dev" target="_blank" rel="noreferrer" aria-label="Abrir Uptime Kuma" title="Uptime Kuma">
-            <span className="d-hide-sm">Kuma</span><ExternalLink aria-hidden />
-          </a>
-          <span className="d-sep" aria-hidden />
-          <button type="button" onClick={load} disabled={refreshing} aria-label="Actualizar" title="Actualizar" className="d-icon-only">
-            <RefreshCw className={refreshing ? 'd-spin' : ''} aria-hidden />
-          </button>
-        </nav>
+  const { datos } = useTareas();
+  useEffect(() => iniciarSyncAutomatico(), []);
+  const orden = getAjuste<string[]>(datos, 'pantallas.orden', []);
+  const ocultas = getAjuste<string[]>(datos, 'pantallas.ocultas', []);
 
-        {state.kind === 'loading' && (
-          <div className="d-center">
-            <p className="d-loading" role="status">
-              <LoaderCircle className="d-spin" aria-hidden /> Consultando el servidor…
-            </p>
-          </div>
-        )}
+  const ready = state.kind === 'ready' ? state : null;
+  const nodosError = ready && isError(ready.data.nodes) ? ready.data.nodes.error : null;
 
-        {state.kind === 'failed' && (
-          <div className="d-center">
-            <div className={`d-tile d-glass d-fail ${t(state.offline || state.status === 0 ? 'crit' : 'warn')}`}>
-              {state.status === 403 || state.status === 401 ? <Lock aria-hidden /> : <CloudOff aria-hidden />}
-              <h2>
-                {state.offline ? 'El servidor no responde' : state.status === 401 ? 'Sesión vencida' : state.status === 403 ? 'Sin acceso' : 'No se pudo cargar el estado'}
-              </h2>
-              <p>
-                {state.offline
-                  ? 'La PC puede estar apagada o sin internet. Si se cortó la luz, va a volver sola cuando se prenda.'
-                  : state.error}
-              </p>
-              <button type="button" className="d-text-btn" onClick={state.status === 401 ? () => window.location.reload() : load}>
-                {state.status === 401 ? 'Volver a entrar' : 'Reintentar'}
-              </button>
-            </div>
-          </div>
-        )}
+  const estadoServidor = (contenido: React.ReactNode) => {
+    if (state.kind === 'ready') return contenido;
+    if (state.kind === 'loading') return (
+      <div className="d-center">
+        <p className="d-loading" role="status"><LoaderCircle className="d-spin" aria-hidden /> Consultando el servidor…</p>
+      </div>
+    );
+    return (
+      <div className={`d-tile d-glass d-fail ${t(state.offline || state.status === 0 ? 'crit' : 'warn')}`}>
+        {state.status === 403 || state.status === 401 ? <Lock aria-hidden /> : <CloudOff aria-hidden />}
+        <h2>
+          {state.offline ? 'El servidor no responde' : state.status === 401 ? 'Sesión vencida' : state.status === 403 ? 'Sin acceso' : 'No se pudo cargar el estado'}
+        </h2>
+        <p>
+          {state.offline
+            ? 'La PC puede estar apagada o sin internet. Las tareas y los ajustes siguen funcionando.'
+            : state.error}
+        </p>
+        <button type="button" className="d-text-btn" onClick={state.status === 401 ? () => window.location.reload() : load}>
+          {state.status === 401 ? 'Volver a entrar' : 'Reintentar'}
+        </button>
+      </div>
+    );
+  };
 
-        {state.kind === 'ready' && (
-          <div id="inicio" className={`d-bento ${state.error ? 'd-is-stale' : ''}`}>
+  const todas: Pantalla[] = [
+    {
+      id: 'inicio',
+      label: 'Inicio',
+      icon: House,
+      fija: true,
+      contenido: (
+        <div className={`d-grid d-grid-inicio ${ready?.error ? 'd-is-stale' : ''}`}>
+          {ready && (
             <Hero
               nodes={nodes}
               problems={problems}
-              error={state.error}
-              offlineSince={state.offlineSince}
-              generatedAt={state.data.generatedAt}
-              fetchedAt={state.fetchedAt}
+              error={ready.error}
+              offlineSince={ready.offlineSince}
+              generatedAt={ready.data.generatedAt}
+              fetchedAt={ready.fetchedAt}
               refreshing={refreshing}
               updateReady={updateReady}
               now={now}
             />
-            {isError(state.data.nodes) ? (
-              <Tile area="a-node" title="Equipos"><SectionError message={state.data.nodes.error} /></Tile>
-            ) : !node ? (
-              <Tile area="a-node" title="Equipos"><p className="d-empty">Todavía no hay equipos agregados en Beszel.</p></Tile>
-            ) : (
-              <>
-                <NodeTile key={node.id} node={node} now={now} />
-                <TempTile node={node} />
-                <NetTile node={node} />
-                <DisksTile node={node} />
-              </>
-            )}
-            <GamesTile data={state.data.gameServers} onChanged={load} />
-            <ServicesTile services={state.data.services} cert={state.data.originCert} now={now} />
-            <BackupsTile data={state.data.backups} now={now} />
-            <MaintenanceTile data={state.data.host} now={now} />
-            <ActionsTile nodes={nodes} />
-            <HistoryTile data={state.data.history} now={now} />
+          )}
+          {!ready && estadoServidor(null)}
+          {nodes.map((n) => <NodeResumen key={n.id} node={n} now={now} />)}
+          <ResumenTareas onIr={irA} />
+        </div>
+      ),
+    },
+    ...(nodosError
+      ? [{ id: 'equipo-error', label: 'Equipos', icon: Server, contenido: <Tile area="a-node" title="Equipos"><SectionError message={nodosError} /></Tile> }]
+      : nodes.map((n) => ({
+          id: `equipo-${n.id}`,
+          label: n.name,
+          icon: Server,
+          contenido: (
+            <div className={`d-grid d-grid-equipo ${ready?.error ? 'd-is-stale' : ''}`}>
+              <NodeTile key={n.id} node={n} now={now} />
+              <TempTile node={n} />
+              <NetTile node={n} />
+              <DisksTile node={n} />
+            </div>
+          ),
+        }))),
+    {
+      id: 'servicios',
+      label: 'Juegos y servicios',
+      icon: Gamepad2,
+      contenido: estadoServidor(
+        ready && (
+          <div className={`d-grid d-grid-servicios ${ready.error ? 'd-is-stale' : ''}`}>
+            <GamesTile data={ready.data.gameServers} onChanged={load} />
+            <ServicesTile services={ready.data.services} cert={ready.data.originCert} now={now} />
+            <BackupsTile data={ready.data.backups} now={now} />
           </div>
-        )}
+        ),
+      ),
+    },
+    {
+      id: 'mantenimiento',
+      label: 'Mantenimiento',
+      icon: Wrench,
+      contenido: estadoServidor(
+        ready && (
+          <div className={`d-grid d-grid-mant ${ready.error ? 'd-is-stale' : ''}`}>
+            <MaintenanceTile data={ready.data.host} now={now} />
+            <ActionsTile nodes={nodes} />
+            <HistoryTile data={ready.data.history} now={now} />
+          </div>
+        ),
+      ),
+    },
+    { id: 'ideon', label: 'IDEON', icon: Briefcase, contenido: <PantallaTareas lista="ideon" titulo="IDEON" sub="Se comparte con el Drive del equipo" /> },
+    { id: 'mias', label: 'Mis cosas', icon: ListTodo, contenido: <PantallaTareas lista="mias" titulo="Mis cosas" sub="Solo vos" /> },
+  ];
+  const ajustes: Pantalla = { id: 'ajustes', label: 'Ajustes', icon: Settings, fija: true, contenido: <PantallaAjustes todas={todas} /> };
+  const pantallas = ordenarPantallas([...todas, ajustes], orden, ocultas);
 
-        {nodes.length > 1 && (
-          <nav className="d-dock d-glass" aria-label="Equipos">
-            {nodes.map((n) => (
-              <button key={n.id} type="button" aria-current={n.id === node?.id} onClick={() => setSelected(n.id)}>
-                <span className={`d-dot ${t(nodeHealth(n, now).tone)}`} aria-hidden />
-                {n.name}
-              </button>
-            ))}
-          </nav>
-        )}
-      </div>
+  return (
+    <main className={`dash ${mood} ${fontClassName}`}>
+      <Paginador pantallas={pantallas} onRefrescar={load} refrescando={refreshing} />
     </main>
   );
 }
