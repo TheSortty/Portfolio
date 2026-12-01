@@ -1,82 +1,103 @@
 /* Pantallas completas con swipe vertical, tareas y ajustes.
    Mismo lenguaje que dashboard.css: vidrio, IBM Plex, color solo para el estado. */
 
-/* ---------- paginado ---------- */
+/* ---------- paginado horizontal (como el inicio de un celular) ---------- */
 
-html:has(.d-pages[data-snap="1"]) { scroll-snap-type: y mandatory; }
-html:has(.d-pages) { scroll-behavior: smooth; }
-@media (prefers-reduced-motion: reduce) { html:has(.d-pages) { scroll-behavior: auto; } }
+/* La página no scrollea: cada pantalla tiene su propio scroll vertical. */
+html:has(.d-pages), html:has(.d-pages) body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+
+.d-pages {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.d-pages::-webkit-scrollbar { display: none; }
+.d-pages[data-snap="1"] { scroll-snap-type: x mandatory; }
+@media (prefers-reduced-motion: reduce) { .d-pages { scroll-behavior: auto; } }
 
 .d-page {
-  min-height: 100vh;
-  min-height: 100dvh;
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   scroll-snap-align: start;
   scroll-snap-stop: always;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-top: max(18px, env(safe-area-inset-top, 0px));
-  padding-bottom: max(28px, env(safe-area-inset-bottom, 0px));
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-top: max(20px, env(safe-area-inset-top, 0px));
   /* lugar para la barra de puntos */
-  padding-right: max(44px, calc(env(safe-area-inset-right, 0px) + 36px));
+  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 @media (min-width: 900px) {
-  .d-page { padding-left: max(32px, env(safe-area-inset-left, 0px)); padding-right: max(72px, calc(env(safe-area-inset-right, 0px) + 56px)); gap: 16px; }
+  .d-page { padding-left: max(32px, env(safe-area-inset-left, 0px)); padding-right: max(32px, env(safe-area-inset-right, 0px)); padding-top: max(32px, env(safe-area-inset-top, 0px)); }
 }
-.d-page-body { width: 100%; max-width: 88rem; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
-.d-page-label {
-  width: 100%;
-  max-width: 88rem;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--d-text-3);
-}
-.d-page-label svg { width: 14px; height: 14px; }
+.d-page-body { width: 100%; max-width: 88rem; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 
-/* barra de puntos */
-.d-rail {
+/* Título grande y liviano, como los títulos de las apps del celular. */
+.d-page-title {
+  font-size: clamp(2.125rem, 8vw, 3rem);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--d-text);
+  padding: 6px 2px 4px;
+}
+
+/* El fondo de luz se corre más lento que las pantallas (fondo de pantalla con paralaje). */
+.dash:has(.d-pages)::before {
+  inset: 0 -14vw;
+  transform: translate3d(calc(var(--d-pager, 0) * -14vw), 0, 0);
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) { .dash:has(.d-pages)::before { inset: 0; transform: none; } }
+
+/* barra de puntos: abajo al centro, con el botón de actualizar */
+.d-pager {
   position: fixed;
   z-index: 6;
-  right: max(8px, env(safe-area-inset-right, 0px));
-  top: 50%;
-  transform: translateY(-50%);
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 6px 3px;
+  gap: 4px;
+  padding: 4px 10px 4px 4px;
   border-radius: 999px;
 }
-.d-rail a, .d-rail button {
+.d-pager-refresh {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 22px;
+  width: 38px;
+  height: 38px;
   border: 0;
+  border-radius: 999px;
   background: transparent;
   color: var(--d-text-2);
   cursor: pointer;
 }
-.d-rail a span {
+.d-pager-refresh:hover:not(:disabled) { background: var(--d-pill); color: var(--d-text); }
+.d-pager-refresh:disabled { opacity: 0.6; cursor: default; }
+.d-pager-refresh svg { width: 16px; height: 16px; }
+.d-pager-dots { display: flex; align-items: center; }
+.d-pager-dots a { display: grid; place-items: center; min-width: 22px; height: 38px; padding: 0 2px; }
+.d-pager-dots a span {
   width: 7px;
   height: 7px;
   border-radius: 999px;
   background: var(--d-text-3);
-  opacity: 0.55;
-  transition: height 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+  opacity: 0.5;
+  transition: width 0.25s ease, opacity 0.25s ease, background 0.25s ease;
 }
-.d-rail a[aria-current="true"] span { height: 18px; opacity: 1; background: var(--d-accent); }
-.d-rail .d-rail-refresh { height: 30px; margin-bottom: 2px; }
-.d-rail .d-rail-refresh svg { width: 15px; height: 15px; }
-.d-rail button:disabled { opacity: 0.6; cursor: default; }
-@media (prefers-reduced-motion: reduce) { .d-rail a span { transition: none; } }
+.d-pager-dots a:hover span { opacity: 0.85; }
+.d-pager-dots a[aria-current="page"] span { width: 20px; opacity: 1; background: var(--d-text); }
+@media (prefers-reduced-motion: reduce) { .d-pager-dots a span { transition: none; } }
 
 /* ---------- grillas por pantalla ---------- */
 
@@ -117,6 +138,7 @@ html:has(.d-pages) { scroll-behavior: smooth; }
 .d-node-sum-stats small { font-size: 0.6875rem; color: var(--d-text-3); text-transform: uppercase; letter-spacing: 0.06em; }
 .d-node-sum-stats b { font-size: 1.375rem; font-weight: 300; line-height: 1.2; }
 .d-node-sum-stats b.t-warn, .d-node-sum-stats b.t-crit { color: var(--tone); font-weight: 400; }
+.d-node-sum > .d-tile-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .d-node-sum-stats i { font-style: normal; font-size: 0.75rem; color: var(--d-text-2); margin-left: 1px; }
 
 /* resumen de tareas en inicio */
@@ -145,7 +167,8 @@ html:has(.d-pages) { scroll-behavior: smooth; }
 .d-sync { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .d-sync-text { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.8125rem; color: var(--d-text-2); }
 .d-sync-text svg { width: 14px; height: 14px; }
-.d-sync-drive { color: var(--d-text-3); }
+.d-sync { row-gap: 2px; }
+.d-sync-drive { order: 3; flex-basis: 100%; font-size: 0.8125rem; color: var(--d-text-3); }
 .d-sync-btn { background: var(--d-pill); border-radius: 999px; }
 
 .d-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--d-pill); align-self: flex-start; }

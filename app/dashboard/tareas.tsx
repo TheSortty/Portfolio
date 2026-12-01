@@ -50,14 +50,14 @@ export function EstadoSyncLinea({ lista }: { lista: Lista }) {
             {estado.mensaje}
           </>
         ) : (
-          <>Sincronizado {hace(datos.ultimoSync)}{pendientes ? ` · ${pendientes} cambio${pendientes > 1 ? 's' : ''} sin mandar` : ''}</>
-        )}
-        {lista === 'ideon' && d && (
-          <span className="d-sync-drive">
-            {d.ok ? ` · Drive ${hace(new Date(d.at).getTime())}` : ` · Drive: ${d.motivo ?? 'sin sincronizar'}`}
-          </span>
+          <>Sincronizado {hace(datos.ultimoSync)}{pendientes ? `, ${pendientes} cambio${pendientes > 1 ? 's' : ''} sin mandar` : ''}</>
         )}
       </p>
+      {lista === 'ideon' && d && (
+        <p className="d-sync-drive">
+          {d.ok ? `Drive sincronizado ${hace(new Date(d.at).getTime())}` : `Drive: ${(d.motivo ?? 'sin sincronizar').toLowerCase()}`}
+        </p>
+      )}
       <button
         type="button"
         className="d-text-btn d-sync-btn"
@@ -167,8 +167,8 @@ function FilaTarea({ t }: { t: Tarea }) {
           </span>
           <span className="d-task-meta">
             {t.lista === 'ideon' && (t.de && t.de !== YO ? `de ${t.de}` : t.para && t.para !== YO ? `para ${t.para}` : 'mía')}
-            {t.vence && <span className={vencida ? 'd-task-late' : ''}>{` · vence ${fechaCorta(t.vence)}`}</span>}
-            {hecha && t.hecha_at && ` · hecha ${fechaCorta(t.hecha_at)}`}
+            {t.vence && <span className={vencida ? 'd-task-late' : ''}>{`, vence ${fechaCorta(t.vence)}`}</span>}
+            {hecha && t.hecha_at && `, hecha ${fechaCorta(t.hecha_at)}`}
           </span>
         </button>
       </div>
@@ -216,7 +216,7 @@ function FilaTarea({ t }: { t: Tarea }) {
   );
 }
 
-export function PantallaTareas({ lista, titulo, sub }: { lista: Lista; titulo: string; sub: string }) {
+export function PantallaTareas({ lista, sub }: { lista: Lista; sub: string }) {
   const { datos } = useTareas();
   const mostrarHechas = getAjuste(datos, 'tareas.mostrar_hechas', false);
   const [filtro, setFiltro] = useState<'todas' | 'mias' | 'otros'>('todas');
@@ -233,12 +233,10 @@ export function PantallaTareas({ lista, titulo, sub }: { lista: Lista; titulo: s
 
   return (
     <div className="d-tile d-glass d-tasks">
-      <header className="d-tile-head">
-        <div style={{ minWidth: 0 }}>
-          <h2 className="d-tile-title">{titulo}</h2>
-          <p className="d-tile-sub">{sub} · {pendientes.length} pendiente{pendientes.length === 1 ? '' : 's'}</p>
-        </div>
-      </header>
+      <p className="d-tile-sub">
+        {pendientes.length ? `${pendientes.length} pendiente${pendientes.length === 1 ? '' : 's'}. ` : ''}
+        {sub}
+      </p>
       <EstadoSyncLinea lista={lista} />
       {lista === 'ideon' && (
         <div className="d-seg" role="group" aria-label="Filtrar tareas">

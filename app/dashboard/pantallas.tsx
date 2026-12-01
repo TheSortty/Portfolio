@@ -5,11 +5,13 @@ import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, RefreshCw } from 'lucide
 import type { LucideIcon } from 'lucide-react';
 import { getAjuste, setAjuste, useTareas } from './tareas-store';
 
-// Pantallas completas que se pasan con swipe vertical (scroll-snap), con puntos al costado.
+// Pantallas completas que se pasan con swipe HORIZONTAL, como el inicio de un celular (scroll-snap en x).
+// Cada pantalla tiene su propio scroll vertical. Abajo, los puntos de página y el botón de actualizar.
 // El orden, las ocultas, dónde abre y si "engancha" de a una pantalla se guardan como ajustes
 // (sincronizados entre dispositivos). La última pantalla vista queda solo en este dispositivo.
 
-export type Pantalla = { id: string; label: string; icon: LucideIcon; fija?: boolean; contenido: React.ReactNode };
+// `titulo`: título grande arriba de la pantalla. Se omite donde ya hay encabezado propio (inicio, equipos).
+export type Pantalla = { id: string; label: string; icon: LucideIcon; titulo?: string; fija?: boolean; contenido: React.ReactNode };
 
 const ULTIMA = 'littlemc:pantalla';
 
@@ -19,6 +21,17 @@ export function ordenarPantallas(todas: Pantalla[], orden: string[], ocultas: st
     return i === -1 ? 1000 + todas.findIndex((p) => p.id === id) : i;
   };
   return [...todas].sort((a, b) => pos(a.id) - pos(b.id)).filter((p) => p.fija || !ocultas.includes(p.id));
+}
+
+// Contenedor horizontal (uno solo en la página). Lo usan irA() y el teclado.
+const PAGINAS = 'd-pages';
+const paginas = () => document.getElementById(PAGINAS);
+
+export function irA(id: string, suave = true) {
+  const cont = paginas();
+  const el = document.getElementById(`p-${id}`);
+  if (!cont || !el) return;
+  cont.scrollTo({ left: el.offsetLeft, behavior: suave ? 'smooth' : ('instant' as ScrollBehavior) });
 }
 
 export function Paginador({ pantallas, onRefrescar, refrescando }: { pantallas: Pantalla[]; onRefrescar: () => void; refrescando: boolean }) {
@@ -40,25 +53,25 @@ export function Paginador({ pantallas, onRefrescar, refrescando }: { pantallas: 
         destino = pantallas[0].id;
       }
     }
-    const el = document.getElementById(`p-${destino}`);
-    if (el && destino !== pantallas[0].id) requestAnimationFrame(() => el.scrollIntoView({ behavior: 'instant' as ScrollBehavior }));
+    if (destino !== pantallas[0].id) requestAnimationFrame(() => irA(destino, false));
   }, [pantallas, abrirEn]);
 
   // Qué pantalla se está viendo.
   useEffect(() => {
+    const root = paginas();
+    if (!root) return;
     const obs = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
-          if (e.isIntersecting) {
-            const id = e.target.id.slice(2);
-            setActual(id);
-            try {
-              localStorage.setItem(ULTIMA, id);
-            } catch {}
-          }
+          if (!e.isIntersecting) continue;
+          const id = e.target.id.slice(2);
+          setActual(id);
+          try {
+            localStorage.setItem(ULTIMA, id);
+          } catch {}
         }
       },
-      { threshold: 0.55 },
+      { root, threshold: 0.6 },
     );
     pantallas.forEach((p) => {
       const el = document.getElementById(`p-${p.id}`);
@@ -67,42 +80,89 @@ export function Paginador({ pantallas, onRefrescar, refrescando }: { pantallas: 
     return () => obs.disconnect();
   }, [pantallas]);
 
+  // El fondo de luz se corre más lento que las pantallas, como el fondo de pantalla de un celular.
+  useEffect(() => {
+    const root = paginas();
+    const dash = root?.closest('.dash') as HTMLElement | null;
+    if (!root || !dash || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let raf = 0;
+    const mover = () => {
+      raf = 0;
+      const max = root.scrollWidth - root.clientWidth;
+      dash.style.setProperty('--d-pager', max > 0 ? (root.scrollLeft / max).toFixed(4) : '0');
+    };
+    const alScroll = () => {
+      if (!raf) raf = requestAnimationFrame(mover);
+    };
+    mover();
+    root.addEventListener('scroll', alScroll, { passive: true });
+    return () => {
+      root.removeEventListener('scroll', alScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, [pantallas.length]);
+
+  // Flechas ← → del teclado (salvo mientras se escribe).
+  useEffect(() => {
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const i = pantallas.findIndex((p) => p.id === actual);
+      const sig = pantallas[i + (e.key === 'ArrowRight' ? 1 : -1)];
+      if (sig) {
+        e.preventDefault();
+        irA(sig.id);
+      }
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, [pantallas, actual]);
+
+  const indice = Math.max(0, pantallas.findIndex((p) => p.id === actual));
+
   return (
     <>
-      <div className="d-pages" data-snap={engancha ? '1' : '0'}>
+      <div id={PAGINAS} className="d-pages" data-snap={engancha ? '1' : '0'}>
         {pantallas.map((p) => (
-          <section key={p.id} id={`p-${p.id}`} className={`d-page d-page-${p.id.startsWith('equipo-') ? 'equipo' : p.id}`} aria-label={p.label}>
-            <p className="d-page-label"><p.icon aria-hidden /> {p.label}</p>
-            <div className="d-page-body">{p.contenido}</div>
+          <section
+            key={p.id}
+            id={`p-${p.id}`}
+            className={`d-page d-page-${p.id.startsWith('equipo-') ? 'equipo' : p.id}`}
+            aria-label={p.label}
+            aria-roledescription="pantalla"
+          >
+            <div className="d-page-body">
+              {p.titulo && <h1 className="d-page-title">{p.titulo}</h1>}
+              {p.contenido}
+            </div>
           </section>
         ))}
       </div>
-      <nav className="d-rail d-glass" aria-label="Pantallas">
-        <button type="button" onClick={onRefrescar} disabled={refrescando} aria-label="Actualizar el estado" className="d-rail-refresh">
+      <nav className="d-pager d-glass" aria-label={`Pantalla ${indice + 1} de ${pantallas.length}: ${pantallas[indice]?.label ?? ''}`}>
+        <button type="button" onClick={onRefrescar} disabled={refrescando} aria-label="Actualizar el estado del servidor" className="d-pager-refresh">
           <RefreshCw className={refrescando ? 'd-spin' : ''} aria-hidden />
         </button>
-        {pantallas.map((p) => (
-          <a
-            key={p.id}
-            href={`#p-${p.id}`}
-            aria-label={p.label}
-            title={p.label}
-            aria-current={p.id === actual ? 'true' : undefined}
-            onClick={(e) => {
-              e.preventDefault();
-              document.getElementById(`p-${p.id}`)?.scrollIntoView({ behavior: 'smooth' });
-            }}
-          >
-            <span aria-hidden />
-          </a>
-        ))}
+        <span className="d-pager-dots">
+          {pantallas.map((p) => (
+            <a
+              key={p.id}
+              href={`#p-${p.id}`}
+              aria-label={p.label}
+              title={p.label}
+              aria-current={p.id === actual ? 'page' : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                irA(p.id);
+              }}
+            >
+              <span aria-hidden />
+            </a>
+          ))}
+        </span>
       </nav>
     </>
   );
-}
-
-export function irA(id: string) {
-  document.getElementById(`p-${id}`)?.scrollIntoView({ behavior: 'smooth' });
 }
 
 export function PantallaAjustes({ todas }: { todas: Pantalla[] }) {
@@ -127,12 +187,7 @@ export function PantallaAjustes({ todas }: { todas: Pantalla[] }) {
 
   return (
     <div className="d-tile d-glass d-settings">
-      <header className="d-tile-head">
-        <div>
-          <h2 className="d-tile-title">Ajustes</h2>
-          <p className="d-tile-sub">Se guardan en este dispositivo y se sincronizan con los demás.</p>
-        </div>
-      </header>
+      <p className="d-tile-sub">Se guardan en este dispositivo y se sincronizan con los demás.</p>
 
       <div className="d-set-group">
         <h3 className="d-set-title">Pantallas</h3>
@@ -173,7 +228,7 @@ export function PantallaAjustes({ todas }: { todas: Pantalla[] }) {
         </label>
         <label className="d-check">
           <input type="checkbox" checked={engancha} onChange={(e) => setAjuste('pantallas.engancha', e.target.checked)} />
-          Pasar de a una pantalla al deslizar
+          Encajar cada pantalla al deslizar
         </label>
         <label className="d-check">
           <input type="checkbox" checked={mostrarHechas} onChange={(e) => setAjuste('tareas.mostrar_hechas', e.target.checked)} />

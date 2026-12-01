@@ -828,6 +828,7 @@ export default function Dashboard({ fontClassName = '' }: { fontClassName?: stri
     {
       id: 'servicios',
       label: 'Juegos y servicios',
+      titulo: 'Juegos y servicios',
       icon: Gamepad2,
       contenido: estadoServidor(
         ready && (
@@ -842,6 +843,7 @@ export default function Dashboard({ fontClassName = '' }: { fontClassName?: stri
     {
       id: 'mantenimiento',
       label: 'Mantenimiento',
+      titulo: 'Mantenimiento',
       icon: Wrench,
       contenido: estadoServidor(
         ready && (
@@ -853,10 +855,10 @@ export default function Dashboard({ fontClassName = '' }: { fontClassName?: stri
         ),
       ),
     },
-    { id: 'ideon', label: 'IDEON', icon: Briefcase, contenido: <PantallaTareas lista="ideon" titulo="IDEON" sub="Se comparte con el Drive del equipo" /> },
-    { id: 'mias', label: 'Mis cosas', icon: ListTodo, contenido: <PantallaTareas lista="mias" titulo="Mis cosas" sub="Solo vos" /> },
+    { id: 'ideon', label: 'IDEON', titulo: 'IDEON', icon: Briefcase, contenido: <PantallaTareas lista="ideon" sub="Se comparten con el Drive del equipo." /> },
+    { id: 'mias', label: 'Mis cosas', titulo: 'Mis cosas', icon: ListTodo, contenido: <PantallaTareas lista="mias" sub="Solo las ves vos." /> },
   ];
-  const ajustes: Pantalla = { id: 'ajustes', label: 'Ajustes', icon: Settings, fija: true, contenido: <PantallaAjustes todas={todas} /> };
+  const ajustes: Pantalla = { id: 'ajustes', label: 'Ajustes', titulo: 'Ajustes', icon: Settings, fija: true, contenido: <PantallaAjustes todas={todas} /> };
   const pantallas = ordenarPantallas([...todas, ajustes], orden, ocultas);
 
   return (
