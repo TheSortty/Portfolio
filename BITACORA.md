@@ -10,7 +10,7 @@
 
 ## Pantallas
 
-Inicio (saludo, problemas, resumen de los dos equipos y de las tareas) · una por equipo de Beszel (littlemc, rock5b) · Juegos y servicios · Mantenimiento · IDEON · Mis cosas · Ajustes (orden, ocultar, dónde abre, enganche, mostrar hechas, accesos).
+**Swipe horizontal** como el inicio de un celular (desde el 01/12 a la noche): cada pantalla con su propio scroll vertical, puntos abajo al centro con el botón de actualizar, flechas del teclado y fondo con paralaje. Pantallas: Inicio (saludo, problemas, resumen de los dos equipos y de las tareas) · una por equipo de Beszel (littlemc, rock5b) · Juegos y servicios · Mantenimiento · IDEON · Mis cosas · Ajustes (orden, ocultar, dónde abre, enganche, mostrar hechas, accesos).
 
 ## Pendientes
 
@@ -24,5 +24,7 @@ Inicio (saludo, problemas, resumen de los dos equipos y de las tareas) · una po
 - Build: `npx next build`.
 
 ## Historial
+
+- **2026-12-01 (noche):** swipe horizontal en vez de vertical (commits `e471c07` y `146d63c`), títulos grandes por pantalla y paralaje del fondo. Probado en local: swipe, scroll interno, teclado y volver a la última pantalla.
 
 - **2026-12-01:** panel en pantallas con swipe, los dos equipos, tareas IDEON/mías con sincronización a D1 y modo sin conexión, ajustes sincronizados, service worker que guarda la página. Probado en local (celular simulado, modo oscuro): crear, marcar hecha, recargar, borrar, sin conexión y vuelta.
