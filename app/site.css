@@ -504,3 +504,49 @@
 @media (forced-colors: active) {
   .p-check-box, .p-btn, .p-live, .p-quote-bar { border-color: CanvasText; }
 }
+
+/* ---------- edición de video ---------- */
+
+.p-reels { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 32px; }
+.p-reel { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.p-reel img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 18px;
+  border: 1px solid var(--p-line);
+  background: var(--p-surface-2);
+}
+.p-reel h3 { margin-top: 6px; font-size: 1.375rem; font-weight: 400; letter-spacing: -0.01em; }
+.p-reel p { color: var(--p-text-2); }
+.p-reels-drive { margin-top: 40px; }
+.p-quote-title { margin: 64px 0 20px; font-size: 1.25rem; font-weight: 500; }
+
+.p-feature {
+  position: relative;
+  isolation: isolate;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 22rem);
+  color: var(--p-text);
+  text-decoration: none;
+}
+.p-feature::before {
+  content: "";
+  position: absolute;
+  inset: -12% -20%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--p-lamp) 70%, transparent), transparent);
+  filter: blur(24px);
+}
+.p-feature img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 24px; border: 1px solid var(--p-line); }
+.p-feature-text { display: flex; flex-direction: column; gap: 2px; }
+.p-feature-label { color: var(--p-text-2); font-size: 0.875rem; }
+.p-feature strong { font-size: 1.125rem; font-weight: 500; }
+.p-feature:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.p-project-live { display: grid; align-content: center; }
+/* En una columna la misma foto abre la sección de edición: no repetirla. */
+@media (max-width: 959px) { .p-feature { display: none; } }

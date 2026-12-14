@@ -15,9 +15,9 @@ const plexSans = localFont({
 });
 
 export const metadata: Metadata = {
-  title: 'Gonzalo Murguia, técnico IT y desarrollador',
+  title: 'Gonzalo Murguia, editor de video y desarrollador web',
   description:
-    'Servicio técnico de computadoras y redes en Buenos Aires, a domicilio o remoto, y desarrollo de sitios web, automatizaciones y telefonía IP.',
+    'Edición de videopodcasts, recortes para redes y animación, desarrollo de sitios web y servicio técnico de computadoras en Buenos Aires.',
   icons: { icon: '/favicon.svg' },
 };
 

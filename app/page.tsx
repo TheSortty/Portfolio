@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Check, Download, Github, Linkedin, Lock, Mail, MessageCircle, Moon, Sun } from 'lucide-react';
+import { ArrowUpRight, Check, Download, FolderOpen, Github, Linkedin, Lock, Mail, MessageCircle, Moon, Sun } from 'lucide-react';
 import { PcTower } from './dashboard/art';
-import { content, CV_URL, EMAIL, GITHUB, LINKEDIN, waLink, type Lang } from './content';
+import { content, CV_URL, DRIVE_EDICION, EMAIL, GITHUB, LINKEDIN, waLink, type Lang } from './content';
 import type { PublicStatus } from './api/status/route';
 import './site.css';
 
@@ -68,7 +68,6 @@ function LiveCard({ t }: { t: (typeof content)['es']['live'] }) {
           </ul>
         )}
         <p className="p-live-text">{t.body}</p>
-        <a className="p-link" href="#servidor">{t.how}</a>
       </div>
     </aside>
   );
@@ -76,7 +75,9 @@ function LiveCard({ t }: { t: (typeof content)['es']['live'] }) {
 
 // ---------- cotización rápida ----------
 
-function QuoteBuilder({ t }: { t: (typeof content)['es']['tech'] }) {
+type QuoteText = Pick<(typeof content)['es']['tech'], 'groups' | 'note' | 'notePlaceholder' | 'selected' | 'send' | 'clear' | 'message'>;
+
+function QuoteBuilder({ t }: { t: QuoteText }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [note, setNote] = useState('');
   const all = useMemo(() => t.groups.flatMap((g) => g.items), [t]);
@@ -105,7 +106,7 @@ function QuoteBuilder({ t }: { t: (typeof content)['es']['tech'] }) {
 
       <label className="p-note">
         <span>{t.note}</span>
-        <textarea id="quote-note" rows={2} value={note} placeholder={t.notePlaceholder} onChange={(e) => setNote(e.target.value)} maxLength={400} />
+        <textarea rows={2} value={note} placeholder={t.notePlaceholder} onChange={(e) => setNote(e.target.value)} maxLength={400} />
       </label>
 
       <div className="p-quote-bar">
@@ -139,9 +140,10 @@ export default function Portfolio() {
       <header className="p-header">
         <a href="#inicio" className="p-brand">Gonzalo Murguia</a>
         <nav className="p-nav" aria-label={lang === 'es' ? 'Secciones' : 'Sections'}>
-          <a href="#tecnico">{c.nav.tech}</a>
+          <a href="#edicion">{c.nav.video}</a>
           <a href="#desarrollo">{c.nav.dev}</a>
           <a href="#proyectos">{c.nav.projects}</a>
+          <a href="#tecnico">{c.nav.tech}</a>
           <a href="#contacto">{c.nav.contact}</a>
         </nav>
         <div className="p-tools">
@@ -162,23 +164,41 @@ export default function Portfolio() {
             <h1>{c.hero.title}</h1>
             <p className="p-lede">{c.hero.lede}</p>
             <div className="p-paths">
-              <a className="p-btn p-btn-primary" href="#tecnico">{c.hero.tech}</a>
+              <a className="p-btn p-btn-primary" href="#edicion">{c.hero.video}</a>
               <a className="p-btn" href="#desarrollo">{c.hero.dev}</a>
+              <a className="p-btn" href="#tecnico">{c.hero.tech}</a>
             </div>
             {CV_URL && <a className="p-link" href={CV_URL} target="_blank" rel="noopener noreferrer"><Download aria-hidden /> {c.hero.cv}</a>}
           </div>
-          <LiveCard t={c.live} />
+          <a className="p-feature" href="#edicion">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={c.video.items[0].image} alt="" />
+            <span className="p-feature-text">
+              <span className="p-feature-label">{c.video.featured}</span>
+              <strong>{c.video.items[0].name}</strong>
+            </span>
+          </a>
         </section>
 
-        <section id="tecnico" className="p-section">
+        <section id="edicion" className="p-section">
           <div className="p-section-head">
-            <h2>{c.tech.title}</h2>
-            <p className="p-lede">{c.tech.lede}</p>
-            <ol className="p-steps">
-              {c.tech.steps.map((s) => <li key={s}>{s}</li>)}
-            </ol>
+            <h2>{c.video.title}</h2>
+            <p className="p-lede">{c.video.lede}</p>
           </div>
-          <QuoteBuilder t={c.tech} />
+          <ul className="p-reels">
+            {c.video.items.map((v) => (
+              <li key={v.name} className="p-reel">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={v.image} alt="" loading="lazy" />
+                <h3>{v.name}</h3>
+                <p>{v.text}</p>
+                <ul className="p-tags">{v.tags.map((s) => <li key={s}>{s}</li>)}</ul>
+              </li>
+            ))}
+          </ul>
+          <a className="p-btn p-reels-drive" href={DRIVE_EDICION} target="_blank" rel="noopener noreferrer"><FolderOpen aria-hidden /> {c.video.drive}</a>
+          <h3 className="p-quote-title">{c.video.quoteTitle}</h3>
+          <QuoteBuilder t={c.video} />
         </section>
 
         <section id="desarrollo" className="p-section">
@@ -234,8 +254,8 @@ export default function Portfolio() {
               </article>
             ))}
             <article id="servidor" className="p-project p-project-home">
-              <div className="p-project-shot p-project-art" aria-hidden>
-                <PcTower className="s-online" />
+              <div className="p-project-live">
+                <LiveCard t={c.live} />
               </div>
               <div className="p-project-text">
                 <h3>{c.projects.home.name}</h3>
@@ -244,6 +264,17 @@ export default function Portfolio() {
               </div>
             </article>
           </div>
+        </section>
+
+        <section id="tecnico" className="p-section">
+          <div className="p-section-head">
+            <h2>{c.tech.title}</h2>
+            <p className="p-lede">{c.tech.lede}</p>
+            <ol className="p-steps">
+              {c.tech.steps.map((s) => <li key={s}>{s}</li>)}
+            </ol>
+          </div>
+          <QuoteBuilder t={c.tech} />
         </section>
 
         <section id="contacto" className="p-section p-contact">

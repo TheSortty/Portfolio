@@ -3,6 +3,7 @@
 
 export type Lang = 'es' | 'en';
 
+export const DRIVE_EDICION = 'https://drive.google.com/drive/folders/1W0tlraMiQvihuNzgAsqIhkEbbSQeUbxJ';
 export const WHATSAPP = '5492612407277';
 export const EMAIL = 'gonzalo.d.murguia@gmail.com';
 export const LINKEDIN = 'https://www.linkedin.com/in/gonzalo-murguia-5135b23b4/';
@@ -14,13 +15,14 @@ export const CV_URL = '';
 export const waLink = (text: string) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
 
 const es = {
-  nav: { tech: 'Servicio técnico', dev: 'Desarrollo', projects: 'Proyectos', contact: 'Contacto', theme: 'Cambiar tema claro u oscuro', lang: 'Read in English' },
+  nav: { tech: 'Servicio técnico', dev: 'Desarrollo', video: 'Edición de video', projects: 'Proyectos', contact: 'Contacto', theme: 'Cambiar tema claro u oscuro', lang: 'Read in English' },
   hero: {
     who: 'Gonzalo Murguia, en Buenos Aires',
-    title: 'Arreglo computadoras y construyo software.',
-    lede: 'Técnico IT desde 2021 y desarrollador. Pongo a punto equipos y redes a domicilio o en remoto, y desarrollo sitios web, automatizaciones y sistemas de telefonía.',
+    title: 'Edito video y podcast, y desarrollo sitios web.',
+    lede: 'Edito videopodcasts, recortes para redes y animación, y desarrollo sitios web con IDEON. También hago servicio técnico de computadoras y redes.',
     tech: 'Necesito un técnico',
     dev: 'Busco un desarrollador',
+    video: 'Busco un editor de video',
     cv: 'Descargar CV',
   },
   live: {
@@ -34,7 +36,6 @@ const es = {
     games: (r: number, t: number) => `${r} de ${t} servidores de juego encendidos`,
     backup: 'Último backup cifrado: correcto',
     body: 'Corre servidores de Minecraft, el monitoreo y los backups cifrados. Lo armé y lo mantengo yo.',
-    how: 'Cómo está armado',
   },
   tech: {
     title: 'Servicio técnico',
@@ -92,6 +93,50 @@ const es = {
       { name: 'Telefonía y datos', items: ['Asterisk', 'Issabel y PJSIP', 'SQL', 'Git'] },
     ],
   },
+  video: {
+    title: 'Edición de video y podcast',
+    lede: 'Edito videopodcasts con dos cámaras, recortes verticales para Reels, TikTok y Shorts, videos de producto y animación. Subtítulos, color y sonido incluidos. Trabajo en remoto.',
+    drive: 'Ver todos los trabajos en Drive',
+    featured: 'Último trabajo · Temporada 2',
+    items: [
+      {
+        name: 'Once y Once',
+        image: '/edicion/once-y-once.webp',
+        text: 'Videopodcast de entrevistas grabado con dos cámaras. Edito el capítulo completo en vertical y los recortes: quién está en cámara, color, subtítulos y sonido listo para redes.',
+        tags: ['Videopodcast', '2 cámaras', 'Subtítulos'],
+      },
+      {
+        name: 'Under Club',
+        image: '/edicion/under-club.webp',
+        text: 'Video de lanzamiento del portal de promotores de una productora de fiestas: las pantallas de la app cortadas al ritmo del set. Versión larga y versión corta.',
+        tags: ['Producto', 'Motion graphics', 'Música'],
+      },
+      {
+        name: 'ChibiClips',
+        image: '/edicion/chibiclips.webp',
+        text: 'Series animadas propias, Portero y Segunda Vida, en castellano e inglés: guion, animación y montaje de cada capítulo.',
+        tags: ['Animación', 'Series', 'ES / EN'],
+      },
+    ],
+    quoteTitle: 'Pedí presupuesto',
+    groups: [
+      {
+        name: 'Qué necesitás',
+        items: ['Episodio de podcast completo', 'Recortes verticales para redes', 'Video de producto o lanzamiento', 'Animación', 'Subtítulos'],
+      },
+    ],
+    note: 'Contame del proyecto (opcional)',
+    notePlaceholder: 'Ej.: podcast semanal de 1 hora, 2 cámaras, 4 recortes por episodio',
+    selected: (n: number) => (n === 0 ? 'Todavía no marcaste nada' : n === 1 ? '1 opción marcada' : `${n} opciones marcadas`),
+    send: 'Pedir presupuesto por WhatsApp',
+    clear: 'Desmarcar todo',
+    message: (items: string[], note: string) =>
+      [
+        'Hola Gonzalo, vengo de tu sitio y quiero un presupuesto de edición.',
+        items.length ? `Necesito:\n${items.map((i) => `• ${i}`).join('\n')}` : '',
+        note ? `Proyecto: ${note}` : '',
+      ].filter(Boolean).join('\n\n'),
+  },
   projects: {
     title: 'Proyectos',
     lede: 'Lo que hice, para quién y con qué.',
@@ -120,7 +165,7 @@ const es = {
   },
   contact: {
     title: 'Hablemos',
-    lede: 'Para servicio técnico, lo más rápido es WhatsApp. Para propuestas de trabajo, mail o LinkedIn.',
+    lede: 'Para servicio técnico o edición, lo más rápido es WhatsApp. Para propuestas de trabajo, mail o LinkedIn.',
     whatsapp: 'Escribir por WhatsApp',
     whatsappText: 'Hola Gonzalo, vengo de tu sitio.',
     email: 'Mandar un mail',
@@ -133,13 +178,14 @@ const es = {
 type Content = typeof es;
 
 const en: Content = {
-  nav: { tech: 'Tech support', dev: 'Development', projects: 'Projects', contact: 'Contact', theme: 'Switch light or dark theme', lang: 'Leer en castellano' },
+  nav: { tech: 'Tech support', dev: 'Development', video: 'Video editing', projects: 'Projects', contact: 'Contact', theme: 'Switch light or dark theme', lang: 'Leer en castellano' },
   hero: {
     who: 'Gonzalo Murguia, in Buenos Aires',
-    title: 'I fix computers and build software.',
-    lede: 'IT technician since 2021 and developer. I set up and repair computers and networks on site or remotely, and I build websites, automations and phone systems.',
+    title: 'I edit video and podcasts, and build websites.',
+    lede: 'I edit video podcasts, social clips and animation, and build websites with IDEON. I also do computer and network support.',
     tech: 'I need a technician',
     dev: "I'm hiring a developer",
+    video: "I'm looking for a video editor",
     cv: 'Download CV',
   },
   live: {
@@ -153,7 +199,6 @@ const en: Content = {
     games: (r: number, t: number) => `${r} of ${t} game servers running`,
     backup: 'Last encrypted backup: OK',
     body: 'It runs Minecraft servers, monitoring and encrypted backups. I built it and I keep it running.',
-    how: 'How it is built',
   },
   tech: {
     title: 'Tech support',
@@ -211,6 +256,50 @@ const en: Content = {
       { name: 'Telephony and data', items: ['Asterisk', 'Issabel and PJSIP', 'SQL', 'Git'] },
     ],
   },
+  video: {
+    title: 'Video and podcast editing',
+    lede: 'I edit two-camera video podcasts, vertical clips for Reels, TikTok and Shorts, product videos and animation. Captions, color and sound included. I work remotely.',
+    drive: 'See all my work on Drive',
+    featured: 'Latest work · Season 2',
+    items: [
+      {
+        name: 'Once y Once',
+        image: '/edicion/once-y-once.webp',
+        text: 'Interview video podcast shot with two cameras. I edit the full vertical episode and the clips: who is on camera, color, captions and sound ready for social.',
+        tags: ['Video podcast', '2 cameras', 'Captions'],
+      },
+      {
+        name: 'Under Club',
+        image: '/edicion/under-club.webp',
+        text: "Launch video for a party promoter's portal: the app screens cut to the beat of the DJ set. Long and short versions.",
+        tags: ['Product', 'Motion graphics', 'Music'],
+      },
+      {
+        name: 'ChibiClips',
+        image: '/edicion/chibiclips.webp',
+        text: 'My own animated series, Portero and Segunda Vida, in Spanish and English: script, animation and editing of every episode.',
+        tags: ['Animation', 'Series', 'ES / EN'],
+      },
+    ],
+    quoteTitle: 'Ask for a quote',
+    groups: [
+      {
+        name: 'What you need',
+        items: ['Full podcast episode', 'Vertical clips for social', 'Product or launch video', 'Animation', 'Captions'],
+      },
+    ],
+    note: 'Tell me about the project (optional)',
+    notePlaceholder: 'E.g. weekly 1-hour podcast, 2 cameras, 4 clips per episode',
+    selected: (n: number) => (n === 0 ? 'Nothing picked yet' : n === 1 ? '1 option picked' : `${n} options picked`),
+    send: 'Ask for a quote on WhatsApp',
+    clear: 'Clear all',
+    message: (items: string[], note: string) =>
+      [
+        'Hi Gonzalo, I found your website and I would like a video editing quote.',
+        items.length ? `I need:\n${items.map((i) => `• ${i}`).join('\n')}` : '',
+        note ? `Project: ${note}` : '',
+      ].filter(Boolean).join('\n\n'),
+  },
   projects: {
     title: 'Projects',
     lede: 'What I built, for whom and with what.',
@@ -239,7 +328,7 @@ const en: Content = {
   },
   contact: {
     title: "Let's talk",
-    lede: 'For tech support, WhatsApp is fastest. For job offers, email or LinkedIn.',
+    lede: 'For tech support or editing, WhatsApp is fastest. For job offers, email or LinkedIn.',
     whatsapp: 'Message on WhatsApp',
     whatsappText: 'Hi Gonzalo, I found your website.',
     email: 'Send an email',

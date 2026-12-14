@@ -25,6 +25,8 @@
 
 ## Historial
 
+- **2026-12-14:** el portafolio presenta primero a Gonzalo como editor de video y dev web. Sección `#edicion` (Once y Once, Under Club, ChibiClips, botón al Drive, presupuesto por WhatsApp). La portada muestra el último trabajo de video, y la tarjeta en vivo del servidor pasó al proyecto "Servidor en casa". El servicio técnico quedó más abajo. Miniaturas en `public/edicion/`.
+
 - **2026-12-01 (noche, 3):** arreglado el salto al ocultar o reordenar pantallas (se ancla la pantalla actual antes de pintar) y agregada la vista general: botón de cuadrícula en la barra o mantener apretados los puntos; tarjetas con resumen, ojo para ocultar/mostrar, "Mostrar todas". Probado con la sincronización simulada para no tocar los ajustes reales.
 
 - **2026-12-01 (noche, 2):** pasada de app de celular (commit `5e7ca25`): título grande que se achica en barra al bajar, hojas desde abajo para crear/editar tareas con botón +, interruptores, ajustes en grupos, botones que se hunden, tilde que late y vibración (Android). Probado en local: crear desde la hoja, editar, borrar, barra compacta.
